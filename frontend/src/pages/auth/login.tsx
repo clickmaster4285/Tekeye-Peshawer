@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import { Lock, User, Eye, EyeOff, Info, CheckCircle2 } from "lucide-react"
+import { Lock, User, Eye, EyeOff, Info, CheckCircle2, Smartphone, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -19,6 +19,9 @@ import { login } from "@/lib/auth-api"
 import { getHomeRouteForRole } from "@/lib/role-access"
 import { clearLegacyVmsLocalStorage } from "@/lib/vms-list-api"
 import { CUSTOMS_LOGO_SRC } from "@/lib/brand"
+
+/** Android staff app. Drop the APK at public/downloads/ciis-staff.apk, or point VITE_MOBILE_APK_URL elsewhere. */
+const MOBILE_APK_URL = import.meta.env.VITE_MOBILE_APK_URL?.trim() || "/downloads/ciis-staff.apk"
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -224,6 +227,21 @@ export default function LoginPage() {
               </CardFooter>
             </form>
           </Card>
+
+          <a
+            href={MOBILE_APK_URL}
+            download="CIIS-Staff.apk"
+            className="mt-4 flex items-center gap-3 rounded-xl border border-border/80 bg-card/95 p-4 shadow-sm transition-colors hover:border-[#3b82f6]/40 hover:bg-[#3b82f6]/5"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1d4ed8]/10 text-[#1d4ed8]">
+              <Smartphone className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground">Download CIIS mobile app</p>
+              <p className="text-xs text-muted-foreground">Android APK for staff phones</p>
+            </div>
+            <Download className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </a>
         </div>
       </div>
     </div>

@@ -23,6 +23,36 @@ function ensureDistIconPlugin() {
   }
 }
 
+// Android only offers to install a download sent with the APK media type. Vite's static
+// server writes an empty Content-Type for unknown extensions in writeHead, so set it there.
+function apkMimePlugin() {
+  const setApkType = (
+    req: { url?: string },
+    res: { setHeader: (k: string, v: string) => void; writeHead: (...args: any[]) => any },
+    next: () => void,
+  ) => {
+    if (req.url?.split("?")[0].endsWith(".apk")) {
+      const writeHead = res.writeHead.bind(res)
+      res.writeHead = (status: number, ...rest: any[]) => {
+        const headers = rest.find((r) => r && typeof r === "object")
+        if (headers) headers["Content-Type"] = "application/vnd.android.package-archive"
+        res.setHeader("Content-Type", "application/vnd.android.package-archive")
+        return writeHead(status, ...rest)
+      }
+    }
+    next()
+  }
+  return {
+    name: "apk-mime",
+    configureServer(server: { middlewares: { use: (fn: typeof setApkType) => void } }) {
+      server.middlewares.use(setApkType)
+    },
+    configurePreviewServer(server: { middlewares: { use: (fn: typeof setApkType) => void } }) {
+      server.middlewares.use(setApkType)
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, projectRoot, "")
   const apiBase = env.VITE_API_BASE_URL?.trim()
@@ -39,6 +69,7 @@ export default defineConfig(({ mode }) => {
     publicDir: path.join(projectRoot, "public"),
     plugins: [
       ensureDistIconPlugin(),
+      apkMimePlugin(),
       basicSsl(),
       react(),
       VitePWA({
@@ -82,7 +113,8 @@ export default defineConfig(({ mode }) => {
           globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,jpg,jpeg,bin,json}"],
           navigateFallback: "/index.html",
           // Never let the SW claim API/media/ML — MJPEG multipart streams break if intercepted.
-          navigateFallbackDenylist: [/^\/api/, /^\/media/, /^\/ml/, /^\/_/],
+          // /downloads: the APK must come from the server, not the SPA's index.html.
+          navigateFallbackDenylist: [/^\/api/, /^\/media/, /^\/ml/, /^\/_/, /^\/downloads/],
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
