@@ -7,6 +7,7 @@ import {
   resolveStaffMediaUrl,
   resolveStaffPhotoGallery,
   staffMediaPathFromUrl,
+  normalizePhotoChecks,
   updateStaff,
   usernameFromFullName,
   type CreateStaffPayload,
@@ -91,7 +92,7 @@ function staffToForm(staff: StaffRecord): CreateStaffPayload {
  */
 function initialPhotosFromStaff(staff: StaffRecord): UploadValue[] {
   const rejected = new Map(
-    (staff.attendance_face?.photo_checks ?? [])
+    normalizePhotoChecks(staff.attendance_face?.photo_checks)
       .filter((c) => c.ok === false)
       .map((c) => [c.path, c.reason] as const)
   )

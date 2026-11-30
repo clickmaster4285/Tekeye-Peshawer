@@ -7,6 +7,7 @@ import {
   deleteStaff,
   resolveStaffPhotoGallery,
   resolveStaffProfileImageUrl,
+  normalizePhotoChecks,
   type StaffRecord,
 } from "@/lib/staff-api"
 import { ROUTES } from "@/routes/config"
@@ -255,6 +256,7 @@ export default function EmployeeDetailPage() {
   }
 
   const s = staff as StaffRecord
+  const photoChecks = normalizePhotoChecks(s.attendance_face?.photo_checks)
   const created = s.created_at ? new Date(s.created_at).toLocaleString() : "—"
 
   return (
@@ -423,11 +425,11 @@ export default function EmployeeDetailPage() {
               ],
             ]}
           />
-          {(s.attendance_face?.photo_checks?.length ?? 0) > 0 && (
+          {photoChecks.length > 0 && (
             <div className="mt-4">
               <p className="mb-2 text-sm font-medium">Photo check</p>
               <ul className="grid gap-2">
-                {s.attendance_face!.photo_checks!.map((c, i) => (
+                {photoChecks.map((c, i) => (
                   <li
                     key={c.path}
                     className={
@@ -461,7 +463,7 @@ export default function EmployeeDetailPage() {
                   </li>
                 ))}
               </ul>
-              {s.attendance_face!.photo_checks!.some((c) => c.ok === false) && (
+              {photoChecks.some((c) => c.ok === false) && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Edit the employee, remove the photos marked "Not accepted" and add new ones.
                 </p>

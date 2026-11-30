@@ -18,6 +18,26 @@ export type StaffPhotoCheck = {
   reason: string;
 };
 
+/**
+ * Backends send the per-photo result in one of two shapes:
+ *   { ok: true|false|null, reason }                      (Peshawar backend)
+ *   { status: "ok"|"rejected"|"pending", message }       (Islamabad backend)
+ * Read either so the page never shows "Not checked yet" for a photo that was checked.
+ */
+export function normalizePhotoChecks(raw: unknown): StaffPhotoCheck[] {
+  if (!Array.isArray(raw)) return []
+  return raw.map((item) => {
+    const c = (item ?? {}) as Record<string, unknown>
+    let ok: boolean | null = null
+    if (typeof c.ok === "boolean") ok = c.ok
+    else if (c.status === "ok") ok = true
+    else if (c.status === "rejected") ok = false
+    const reason = String(c.reason ?? c.message ?? "") ||
+      (ok === null ? "Not checked yet (checking runs a few seconds after saving)" : "")
+    return { path: String(c.path ?? ""), url: String(c.url ?? ""), ok, reason }
+  })
+}
+
 /** Staff record as returned by the backend (list/detail). */
 export type StaffRecord = {
   id: number;
