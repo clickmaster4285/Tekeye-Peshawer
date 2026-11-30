@@ -6,6 +6,7 @@ import {
   fetchStaffById,
   resolveStaffMediaUrl,
   resolveStaffPhotoGallery,
+  staffMediaPathFromUrl,
   updateStaff,
   usernameFromFullName,
   type CreateStaffPayload,
@@ -83,11 +84,18 @@ function staffToForm(staff: StaffRecord): CreateStaffPayload {
   }
 }
 
+/**
+ * Only the staff's own HR photos (media/staff/...). The gallery from the API also lists the
+ * copies face training makes (dataset/staff_N/..., recognition/profile/...); those are not
+ * staff photos, so removing them in this form could never stick and they came straight back.
+ */
 function initialPhotosFromStaff(staff: StaffRecord): UploadValue[] {
-  return resolveStaffPhotoGallery(staff).map((previewUrl) => ({
-    file: null,
-    previewUrl,
-  }))
+  return resolveStaffPhotoGallery(staff)
+    .filter((previewUrl) => staffMediaPathFromUrl(previewUrl) !== "")
+    .map((previewUrl) => ({
+      file: null,
+      previewUrl,
+    }))
 }
 
 export default function EmployeeEditPage() {
@@ -111,6 +119,7 @@ export default function EmployeeEditPage() {
   const [submitting, setSubmitting] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
   const [initialized, setInitialized] = useState(false)
+  const [initialPhotoCount, setInitialPhotoCount] = useState(0)
 
   const [cnicFront, setCnicFront] = useState<UploadValue>({ file: null, previewUrl: null })
   const [cnicBack, setCnicBack] = useState<UploadValue>({ file: null, previewUrl: null })
@@ -150,6 +159,7 @@ export default function EmployeeEditPage() {
     setForm(staffToForm(staff))
     const photos = initialPhotosFromStaff(staff)
     setStaffPhotos(photos)
+    setInitialPhotoCount(photos.length)
     setProfilePhotoKey(photos[0]?.previewUrl ?? null)
     setCnicFront(uploadValueFromPath(staff.id_proof_file))
     setCnicBack(uploadValueFromPath(staff.certificates_file))
@@ -266,6 +276,7 @@ export default function EmployeeEditPage() {
         profile_from_keep: profileIsExistingPath(staffPhotos, profilePhotoIndex),
         staff_photos: newStaffPhotoFiles(orderedPhotos),
         staff_photos_keep: existingStaffPhotoPaths(orderedPhotos),
+        staff_photos_clear: orderedPhotos.length === 0 && initialPhotoCount > 0,
         cnic_front: cnicFront.file ?? undefined,
         cnic_back: cnicBack.file ?? undefined,
         appointment_letter: appointmentLetter.file ?? undefined,

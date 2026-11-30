@@ -767,6 +767,8 @@ export type CreateStaffPayload = {
   profile_from_keep?: boolean;
   staff_photos?: File[] | null;
   staff_photos_keep?: string[] | null;
+  /** Edit form: the user removed every staff photo, so the server must clear them too. */
+  staff_photos_clear?: boolean;
   resume_file?: File | null;
   joining_letter_file?: File | null;
   contract_file?: File | null;
@@ -806,6 +808,7 @@ function buildStaffMultipartFormData(
     "staff_photos",
     "staff_photo_files",
     "staff_photos_keep",
+    "staff_photos_clear",
     "profile_from_keep",
     "cnic_front",
     "cnic_back",
@@ -878,6 +881,10 @@ function buildStaffMultipartFormData(
 
   if (r.profile_from_keep === true) {
     fd.append("profile_from_keep", "1");
+  }
+
+  if (r.staff_photos_clear === true) {
+    fd.append("staff_photos_clear", "1");
   }
 
   for (const [sourceKey, targetKey] of Object.entries(STAFF_FILE_FIELD_MAP)) {

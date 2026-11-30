@@ -156,6 +156,13 @@ def _delete_removed_photos(staff: Staff, new_paths: list[str]) -> None:
             logger.warning("Could not delete old staff photo %s: %s", path, exc)
 
 
+def _clear_requested(request) -> bool:
+    raw = request.data.get("staff_photos_clear")
+    if raw is True:
+        return True
+    return str(raw or "").strip().lower() in {"1", "true", "yes"}
+
+
 def apply_staff_photo_uploads(staff: Staff, request) -> bool:
     """
     Merge kept paths + newly uploaded staff_photos files onto staff.staff_photos.
@@ -188,6 +195,10 @@ def apply_staff_photo_uploads(staff: Staff, request) -> bool:
             if len(merged) >= MAX_STAFF_PHOTOS:
                 break
         final_paths = merged
+    elif _clear_requested(request):
+        # Edit form: every photo was removed. Without this flag an empty keep list
+        # looks like "photos not sent" and the old photos silently stayed.
+        final_paths = []
     else:
         final_paths = staff_photo_paths(staff)
 
