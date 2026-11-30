@@ -620,8 +620,8 @@ const ALL_NAV_ITEMS: (NavItem | NavGroup)[] = [
     overviewHref: ROUTES.HR_DASHBOARD,
     children: [
       { label: "Employees", href: ROUTES.EMPLOYEES },
-      // { label: "Mobile Alerts", href: ROUTES.MOBILE_ALERTS },
-      // { label: "Phone Activity", href: ROUTES.PHONE_ACTIVITY },
+      { label: "Mobile Alerts", href: ROUTES.MOBILE_ALERTS },
+      { label: "Phone Activity", href: ROUTES.PHONE_ACTIVITY },
       { label: "Attendance", href: ROUTES.ATTENDANCE },
       { label: "Leave", href: ROUTES.LEAVE_MANAGEMENT },
       { label: "Payroll", href: ROUTES.PAYROLL },
