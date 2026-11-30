@@ -49,8 +49,11 @@ class Command(BaseCommand):
         for staff in qs.iterator():
             if not staff_photo_paths(staff):
                 continue
+            from recognition.services.training_status import mark_finished
+
+            mark_finished(staff.pk)  # clear a stale "training" / "failed" badge
             try:
-                result = enroll_from_staff_photos(staff)
+                result = enroll_from_staff_photos(staff, recheck=True)
             except Exception as exc:  # noqa: BLE001 - report and carry on with the next person
                 self.stdout.write(self.style.ERROR(f"staff {staff.pk} ({staff.full_name}): failed: {exc}"))
                 continue

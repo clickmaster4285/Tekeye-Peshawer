@@ -199,16 +199,16 @@ export default function EmployeeEditPage() {
       onValidationError: (message) => {
         toast({
           title: message,
-          description: "Use a clear photo with the person's face visible (front or side).",
+          description: "The reason is shown on the photo. Remove it and capture that photo again.",
           variant: "destructive",
         })
       },
     })
   }
 
+  // The camera stays open between shots; step 1 closes it once every slot holds an accepted photo.
   const handleImageCapture = async (file: File) => {
     await addPhotos([file])
-    setCameraOpen(false)
   }
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

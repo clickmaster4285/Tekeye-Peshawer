@@ -29,3 +29,11 @@ def yaw_bucket(yaw: float) -> str:
     if abs(yaw) < FRONT_YAW_DEG:
         return "front"
     return "side_a" if yaw > 0 else "side_b"
+
+
+# ── Guided staff photos (Add / Edit Staff) ─────────────────────────────────────────────
+# Eight labelled shots per person. The pose is only a label and a guide for the person; photos
+# are only checked for blur (FaceEngine.check_clarity), never for head angle.
+STAFF_PHOTO_POSES = (
+    "front", "left_slight", "left", "right_slight", "right", "up", "down", "front_return",
+)
