@@ -7,6 +7,15 @@ export type AttendanceFaceStatus = {
   required: number;
   model: string | null;
   updated_at: string | null;
+  /** One entry per staff photo: ok true = accepted, false = not accepted (see reason), null = not checked yet. */
+  photo_checks?: StaffPhotoCheck[];
+};
+
+export type StaffPhotoCheck = {
+  path: string;
+  url: string;
+  ok: boolean | null;
+  reason: string;
 };
 
 /** Staff record as returned by the backend (list/detail). */

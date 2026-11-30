@@ -423,6 +423,51 @@ export default function EmployeeDetailPage() {
               ],
             ]}
           />
+          {(s.attendance_face?.photo_checks?.length ?? 0) > 0 && (
+            <div className="mt-4">
+              <p className="mb-2 text-sm font-medium">Photo check</p>
+              <ul className="grid gap-2">
+                {s.attendance_face!.photo_checks!.map((c, i) => (
+                  <li
+                    key={c.path}
+                    className={
+                      "flex items-center gap-3 rounded-md border p-2 text-sm " +
+                      (c.ok === false
+                        ? "border-red-200 bg-red-50"
+                        : c.ok
+                          ? "border-emerald-200 bg-emerald-50"
+                          : "border-border bg-muted/40")
+                    }
+                  >
+                    <img
+                      src={resolveStaffProfileImageUrl(c.url) ?? c.url}
+                      alt={`Photo ${i + 1}`}
+                      className="h-14 w-14 shrink-0 rounded object-cover bg-muted"
+                      loading="lazy"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-medium">
+                        Photo {i + 1}:{" "}
+                        {c.ok === false ? (
+                          <span className="text-red-700">Not accepted</span>
+                        ) : c.ok ? (
+                          <span className="text-emerald-700">Accepted</span>
+                        ) : (
+                          <span className="text-muted-foreground">Not checked yet</span>
+                        )}
+                      </p>
+                      {c.ok !== true && <p className="text-muted-foreground">{c.reason}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {s.attendance_face!.photo_checks!.some((c) => c.ok === false) && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Edit the employee, remove the photos marked "Not accepted" and add new ones.
+                </p>
+              )}
+            </div>
+          )}
         </DetailSection>
 
         <DetailSection title="Personal information" icon={User}>

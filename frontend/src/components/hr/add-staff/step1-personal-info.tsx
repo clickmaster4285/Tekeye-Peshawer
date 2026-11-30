@@ -771,8 +771,10 @@ export function AddStaffStep1PersonalInfo({
                       key={idx}
                       className={cn(
                         "group relative h-[14.5rem] w-48 shrink-0",
-                        isProfile && "ring-2 ring-[#3366FF] rounded-md"
+                        isProfile && "ring-2 ring-[#3366FF] rounded-md",
+                        img.rejectedReason && "ring-2 ring-red-500 rounded-md"
                       )}
+                      title={img.rejectedReason ? `Not accepted for attendance: ${img.rejectedReason}` : undefined}
                     >
                       {img.previewUrl ? (
                         <>
@@ -786,6 +788,11 @@ export function AddStaffStep1PersonalInfo({
                             <div className="absolute inset-0 flex items-center justify-center rounded-md bg-black/35">
                               <Loader2 className="h-6 w-6 animate-spin text-white" aria-hidden />
                               <span className="sr-only">Checking face…</span>
+                            </div>
+                          )}
+                          {img.rejectedReason && (
+                            <div className="absolute inset-x-1 bottom-1 z-[1] rounded-md bg-red-600/90 px-2 py-1 text-[11px] font-medium leading-tight text-white shadow group-hover:opacity-0">
+                              Not accepted: {img.rejectedReason}
                             </div>
                           )}
                           {isProfile && (

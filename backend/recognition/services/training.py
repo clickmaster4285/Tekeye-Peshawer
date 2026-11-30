@@ -40,6 +40,36 @@ def train_enrollment(enrollment) -> dict:
 
 
 STAFF_PHOTO_PREFIX = "staffphoto_"
+# Per-photo result of the last check ({staff photo path: {"ok", "reason"}}), kept beside the
+# enrollment images so HR can see exactly which photo was not accepted and why.
+PHOTO_CHECK_FILE = "photo_check.json"
+
+
+def read_photo_checks(staff) -> dict:
+    """Last per-photo check for this staff ({} when none yet). Never raises."""
+    import json
+
+    try:
+        enrollment = staff.face_enrollment
+    except Exception:
+        return {}
+    folder = (enrollment.dataset_folder or "").strip()
+    if not folder:
+        return {}
+    try:
+        data = json.loads((Path(settings.MEDIA_ROOT) / folder / PHOTO_CHECK_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_photo_checks(folder: Path, checks: dict) -> None:
+    import json
+
+    try:
+        (folder / PHOTO_CHECK_FILE).write_text(json.dumps(checks, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        logger.warning("Could not write %s in %s", PHOTO_CHECK_FILE, folder, exc_info=True)
 
 
 def enroll_from_staff_photos(staff) -> dict:
@@ -69,28 +99,35 @@ def enroll_from_staff_photos(staff) -> dict:
 
     wanted: set[str] = set()
     rejected: list[str] = []
+    checks: dict[str, dict] = {}
     for rel in paths:
         name = f"{STAFF_PHOTO_PREFIX}{hashlib.sha1(rel.encode('utf-8')).hexdigest()[:12]}.jpg"
         dest = folder / name
         if dest.exists():
             wanted.add(name)
+            checks[rel] = {"ok": True, "reason": "Accepted"}
             continue
         image = cv2.imread(str(Path(settings.MEDIA_ROOT) / rel))
         if image is None:
             rejected.append(f"{rel}: unreadable")
+            checks[rel] = {"ok": False, "reason": "File missing or not a readable image on this server"}
             continue
         quality = engine.check_quality(image)
         save_image = quality.pop("image", None)
         if not quality.get("passed"):
-            rejected.append(f"{rel}: {quality.get('message') or 'quality check failed'}")
+            reason = quality.get("message") or "Quality check failed"
+            rejected.append(f"{rel}: {reason}")
+            checks[rel] = {"ok": False, "reason": reason}
             continue
         cv2.imwrite(str(dest), save_image if save_image is not None else engine.resize_max(image, 640))
         wanted.add(name)
+        checks[rel] = {"ok": True, "reason": "Accepted"}
         if not enrollment.profile_image:
             enrollment.profile_image = engine.save_profile_image(
                 save_image if save_image is not None else image, staff.pk
             )
             enrollment.save(update_fields=["profile_image", "updated_at"])
+    _write_photo_checks(folder, checks)
 
     for old in folder.glob(f"{STAFF_PHOTO_PREFIX}*.jpg"):
         if old.name not in wanted:

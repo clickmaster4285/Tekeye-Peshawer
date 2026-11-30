@@ -336,18 +336,40 @@ def _apply_staff_photo_urls(data: dict, instance) -> dict:
 # -----------------------------
 # Staff Serializer (Full) – all template fields
 # -----------------------------
+def _photo_checks_for(staff) -> list[dict]:
+    """One entry per current staff photo: accepted / not accepted (+ reason) / not checked yet."""
+    from django.conf import settings
+
+    from recognition.services.training import read_photo_checks
+
+    from .staff_photos import staff_photo_paths
+
+    checks = read_photo_checks(staff)
+    prefix = settings.MEDIA_URL if str(settings.MEDIA_URL).endswith("/") else f"{settings.MEDIA_URL}/"
+    out = []
+    for path in staff_photo_paths(staff):
+        hit = checks.get(path)
+        if isinstance(hit, dict):
+            ok, reason = bool(hit.get("ok")), str(hit.get("reason") or "")
+        else:
+            ok, reason = None, "Not checked yet (checking runs a few seconds after saving)"
+        out.append({"path": path, "url": f"{prefix}{path}", "ok": ok, "reason": reason})
+    return out
+
+
 def attendance_face_status(staff) -> dict:
     """Attendance (InsightFace ArcFace 512-d) enrollment status shown on the staff pages."""
     from recognition.services.training import min_enrollment_images
 
     required = min_enrollment_images()
+    photo_checks = _photo_checks_for(staff)
     try:
         enrollment = staff.face_enrollment
     except Exception:
         enrollment = None
     if enrollment is None:
         return {"status": "not_enrolled", "label": "Not enrolled", "photos": 0, "required": required,
-                "model": None, "updated_at": None}
+                "model": None, "updated_at": None, "photo_checks": photo_checks}
     trained = bool(enrollment.is_trained)
     photos = int(enrollment.total_images or 0)
     if trained:
@@ -363,6 +385,7 @@ def attendance_face_status(staff) -> dict:
         "required": required,
         "model": "InsightFace ArcFace (512-d)" if trained else None,
         "updated_at": enrollment.updated_at,
+        "photo_checks": photo_checks,
     }
 
 

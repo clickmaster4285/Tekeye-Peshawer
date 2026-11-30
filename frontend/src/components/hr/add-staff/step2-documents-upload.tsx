@@ -9,6 +9,8 @@ export type UploadValue = {
   previewUrl: string | null
   /** True while client-side face check is running for this preview. */
   validating?: boolean
+  /** Set when the server's attendance face check did not accept this saved photo. */
+  rejectedReason?: string
 }
 
 export interface UploadedFileItem {

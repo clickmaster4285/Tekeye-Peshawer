@@ -90,11 +90,17 @@ function staffToForm(staff: StaffRecord): CreateStaffPayload {
  * staff photos, so removing them in this form could never stick and they came straight back.
  */
 function initialPhotosFromStaff(staff: StaffRecord): UploadValue[] {
+  const rejected = new Map(
+    (staff.attendance_face?.photo_checks ?? [])
+      .filter((c) => c.ok === false)
+      .map((c) => [c.path, c.reason] as const)
+  )
   return resolveStaffPhotoGallery(staff)
     .filter((previewUrl) => staffMediaPathFromUrl(previewUrl) !== "")
     .map((previewUrl) => ({
       file: null,
       previewUrl,
+      rejectedReason: rejected.get(staffMediaPathFromUrl(previewUrl)),
     }))
 }
 
