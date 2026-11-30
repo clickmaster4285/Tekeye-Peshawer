@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { loadLeaflet } from "@/components/gps/officer-gps-map"
 import { type CityControlRow, type CityStatus } from "@/data/city-control-grid-data"
 import { ROUTES } from "@/routes/config"
+import { MAP_TILE_URL, mapTileOptions } from "@/lib/map-tiles"
 import { cn } from "@/lib/utils"
 import { mapPosition } from "./city-map-positions"
 
@@ -73,10 +74,7 @@ export function CityStatusMap({ className, tall, rows = [] }: CityStatusMapProps
       .then((L) => {
         if (cancelled || !containerRef.current) return
         const map = L.map(containerRef.current, { zoomControl: true, scrollWheelZoom: false, attributionControl: true })
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 18,
-          attribution: "&copy; OpenStreetMap contributors",
-        }).addTo(map)
+        L.tileLayer(MAP_TILE_URL, mapTileOptions(18)).addTo(map)
         map.setView([33.9, 71.9], 7)
         mapRef.current = { L, map }
         setReady(true)

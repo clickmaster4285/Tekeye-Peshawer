@@ -220,7 +220,7 @@ export function GpsLocationReport({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <MapPin className="h-3.5 w-3.5" />
-                  Open in Google Maps
+                  Open in Maps app
                 </a>
               </dd>
             </div>

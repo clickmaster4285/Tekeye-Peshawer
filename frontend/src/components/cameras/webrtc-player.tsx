@@ -60,7 +60,8 @@ export const WebRtcPlayer = forwardRef<WebRtcPlayerHandle, WebRtcPlayerProps>(
       if (!video || !signalingUrl) return
 
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+        // No public STUN server: cameras and viewers are on the local network (offline).
+        iceServers: [],
       })
       pcRef.current = pc
 

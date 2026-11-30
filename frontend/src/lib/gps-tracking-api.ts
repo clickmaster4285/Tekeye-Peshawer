@@ -36,7 +36,7 @@ export type GpsHistoryPoint = {
   status?: GpsMotionStatus
   /** Exact reverse-geocoded place name from the API */
   locationName?: string
-  /** Google Maps link for this fix */
+  /** geo: link for this fix (device maps app) */
   mapsUrl?: string
 }
 

@@ -55,7 +55,7 @@ def _point_dict(p: dict, *, motion: str | None = None) -> dict:
         "recordedAt": p["recorded_at"].isoformat() if p.get("recorded_at") else None,
         "status": motion or "Stationary",
         "locationName": "",
-        "mapsUrl": f"https://www.google.com/maps?q={lat},{lng}",
+        "mapsUrl": f"geo:{lat},{lng}?q={lat},{lng}",  # device maps app, no internet
     }
 
 

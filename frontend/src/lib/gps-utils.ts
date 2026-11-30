@@ -11,10 +11,10 @@ export function roleLabel(role: string): string {
   return (role || "").replace(/_/g, " ") || "—"
 }
 
-/** Google Maps link for a GPS fix (opens exact pin). */
+/** geo: link for a GPS fix — opens the device's own maps app (no internet / Google needed). */
 export function mapsLinkForCoords(lat: number, lng: number): string {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return ""
-  return `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lng}`)}`
+  return `geo:${lat},${lng}?q=${lat},${lng}`
 }
 
 /** Round key matching backend gps_tracking.geocode.coord_key (4 decimal places). */

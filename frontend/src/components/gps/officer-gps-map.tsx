@@ -3,6 +3,7 @@ import type { GpsGeofence } from "@/lib/gps-geofences"
 import { haversineM } from "@/lib/gps-geofences"
 import type { GpsHistoryPoint, GpsOfficer } from "@/lib/gps-tracking-api"
 import { STATUS_COLOR, timeAgo } from "@/lib/gps-utils"
+import { MAP_TILE_URL, mapTileOptions } from "@/lib/map-tiles"
 import { cn } from "@/lib/utils"
 
 const PIN_DEEP: Record<string, string> = {
@@ -182,10 +183,7 @@ export function OfficerGpsMap({
       .then((L) => {
         if (cancelled || !containerRef.current || mapRef.current) return
         const map = L.map(containerRef.current, { zoomControl: true }).setView(defaultCenter, DEFAULT_ZOOM)
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap contributors",
-          maxZoom: 19,
-        }).addTo(map)
+        L.tileLayer(MAP_TILE_URL, mapTileOptions(19)).addTo(map)
         mapRef.current = map
         setMapReady(true)
         requestAnimationFrame(() => map.invalidateSize())

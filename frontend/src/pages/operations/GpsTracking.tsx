@@ -742,7 +742,7 @@ export default function GpsTrackingPage() {
                           className="inline-flex items-center gap-1 text-[#155DFC] hover:underline"
                         >
                           <MapPin className="h-3.5 w-3.5" />
-                          Open in Google Maps
+                          Open in Maps app
                         </a>
                       ) : (
                         "—"

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import { MapPin } from "lucide-react"
 import { GPS_DEFAULT_CENTER, loadLeaflet } from "@/components/gps/officer-gps-map"
+import { MAP_TILE_URL, mapTileOptions } from "@/lib/map-tiles"
 import { cn } from "@/lib/utils"
 
 /** Peshawar Customs Office — primary HQ pin (same as GPS default center). */
@@ -101,9 +102,7 @@ export function CityOverviewMap({ cityId, cityName, className }: CityOverviewMap
           dragging: true,
         }) as typeof map
 
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 18,
-        }).addTo(map!)
+        L.tileLayer(MAP_TILE_URL, mapTileOptions(18)).addTo(map!)
 
         const center: [number, number] = [coords.lat, coords.lng]
         const zoom = coords.zoom ?? 13

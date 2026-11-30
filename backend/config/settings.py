@@ -347,7 +347,7 @@ FFMPEG_PATH = _resolve_ffmpeg_path()
 # CIIS voice agent ("Hello Customs")
 # -----------------------------
 # anthropic (Claude API; needs ANTHROPIC_API_KEY) or ollama (fully on-prem LLM)
-VOICE_AGENT_PROVIDER = os.getenv("VOICE_AGENT_PROVIDER", "anthropic").strip().lower()
+VOICE_AGENT_PROVIDER = os.getenv("VOICE_AGENT_PROVIDER", "ollama").strip().lower()  # ollama = on-prem, offline
 VOICE_AGENT_MODEL = os.getenv("VOICE_AGENT_MODEL", "claude-opus-5").strip()
 # low keeps spoken replies fast; raise to medium/high for harder investigations
 VOICE_AGENT_EFFORT = os.getenv("VOICE_AGENT_EFFORT", "low").strip()
@@ -650,6 +650,9 @@ CIIS_DEVICE_STALE_AFTER = int(os.getenv("CIIS_DEVICE_STALE_AFTER", "180"))
 CIIS_DEVICE_OFFLINE_ALERT_AFTER = int(os.getenv("CIIS_DEVICE_OFFLINE_ALERT_AFTER", "300"))
 CIIS_DEVICE_OFFLINE_EXTENDED_AFTER = int(os.getenv("CIIS_DEVICE_OFFLINE_EXTENDED_AFTER", "600"))
 CIIS_GPS_OFFLINE_AFTER = int(os.getenv("CIIS_GPS_OFFLINE_AFTER", "300"))
+# Street names for GPS points come from internet services (Photon / Nominatim).
+# Off by default: the system runs offline. Set GPS_GEOCODE_ENABLED=True to turn it back on.
+GPS_GEOCODE_ENABLED = _env_bool("GPS_GEOCODE_ENABLED", "False")
 CIIS_MONITOR_INTERVAL = int(os.getenv("CIIS_MONITOR_INTERVAL", "60"))
 CIIS_MAX_ACTIVE_MOBILE_DEVICES = int(os.getenv("CIIS_MAX_ACTIVE_MOBILE_DEVICES", "1"))
 # ALLOW_WITH_ALERT | BLOCK | REVOKE_OLD

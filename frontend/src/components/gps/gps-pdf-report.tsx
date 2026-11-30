@@ -484,7 +484,7 @@ export function GpsPdfReport({
                 {distanceKm.toFixed(2)} km; first{" "}
                 {formatReportDate(first?.recordedAt?.slice(0, 10) || anchorDate)}{" "}
                 {formatClock(first?.recordedAt)}; last {formatClock(last?.recordedAt)}. Map buttons open
-                Google Maps at the recorded coordinates.
+                the device maps app at the recorded coordinates.
               </div>
             ) : null}
           </div>
