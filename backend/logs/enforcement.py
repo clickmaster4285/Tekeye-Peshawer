@@ -28,16 +28,13 @@ from users.permissions import can_view_all_staff, get_location_scope
 logger = logging.getLogger(__name__)
 _missing_mobile_table_warned = False
 
+# Roles whose GPS is not tracked: only the pure admin / IT accounts. Every other role
+# (including receptionist, HR, auditor, PRAL, location admin) shares location from the app.
 DESK_ROLES = frozenset(
     {
         "ADMIN",
         "IT_SUPERADMIN",
-        "LOCATION_ADMIN",
         "IT_ADMIN",
-        "HR",
-        "AUDITOR",
-        "PRAL",
-        "RECEPTIONIST",
     }
 )
 
