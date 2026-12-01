@@ -137,7 +137,7 @@ INSTALLED_APPS = [
 # On by default: the CIIS mobile app uploads call logs / app usage here. Set
 # EMPLOYEE_MONITORING_ENABLED=false in .env to switch it off on a deployment.
 EMPLOYEE_MONITORING_ENABLED = os.getenv("EMPLOYEE_MONITORING_ENABLED", "True").lower() in ("true", "1", "yes")
-TEKEYE_DEPLOYMENT_ID = os.getenv("TEKEYE_DEPLOYMENT_ID", "").strip()
+TEKEYE_DEPLOYMENT_ID = os.getenv("TEKEYE_DEPLOYMENT_ID", "ciis-peshawar").strip()
 MONITORING_RETENTION_DAYS = int(os.getenv("MONITORING_RETENTION_DAYS", "0") or "0")
 # Private directory for ingested call-audio files (never under public MEDIA_ROOT).
 MONITORING_RECORDING_ROOT = os.getenv(
