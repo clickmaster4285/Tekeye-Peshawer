@@ -302,6 +302,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
         if password:
             instance.set_password(password)
         instance.save()
+        if password:
+            from users.login_guard import reset_all_failures
+
+            reset_all_failures(instance.username)
         return instance
 
 # Face vector is stored on Staff but never exposed via API (ML internal only).

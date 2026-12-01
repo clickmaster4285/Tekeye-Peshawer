@@ -31,12 +31,21 @@ def _name(username: str) -> str:
     return (username or "").strip().lower()
 
 
+def _epoch_key(username: str) -> str:
+    return f"login-epoch:{_name(username)}"
+
+
+def _epoch(username: str) -> str:
+    """Bumped when an admin sets a new password: every older counter/lock key is orphaned."""
+    return str(_cache().get(_epoch_key(username)) or 0)
+
+
 def _ip_key(username: str, ip: str) -> str:
-    return f"login-fail:{_name(username)}:{ip or '-'}"
+    return f"login-fail:{_name(username)}:{_epoch(username)}:{ip or '-'}"
 
 
 def _total_key(username: str) -> str:
-    return f"login-fail-all:{_name(username)}"
+    return f"login-fail-all:{_name(username)}:{_epoch(username)}"
 
 
 def _is_loopback(addr: str) -> bool:
@@ -107,3 +116,11 @@ def record_failure(username: str, ip: str = "") -> None:
 def clear_failures(username: str, ip: str = "") -> None:
     ip_key, total_key = _ip_key(username, ip), _total_key(username)
     _cache().delete_many([ip_key, total_key, _lock_key(ip_key), _lock_key(total_key)])
+
+
+def reset_all_failures(username: str) -> None:
+    """Lift every lockout on this account, from every IP (used after a password reset,
+    so wrong tries made before the new password existed do not block it)."""
+    if not _name(username):
+        return
+    _cache().set(_epoch_key(username), time.time_ns(), None)

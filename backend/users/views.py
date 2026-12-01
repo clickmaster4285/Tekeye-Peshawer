@@ -466,6 +466,40 @@ class StaffViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK
         )
 
+    @action(detail=True, methods=["post"], url_path="set-password")
+    def set_password(self, request, pk=None):
+        """Set a new password on this employee's linked login (Employee Edit page)."""
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from users.login_guard import reset_all_failures
+
+        staff = self.get_object()
+        user = staff.user
+        if not user:
+            return Response(
+                {"error": "This employee has no login account yet."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not may_manage_account(request.user, user):
+            raise PermissionDenied("You cannot change the password of this account.")
+        password = request.data.get("password") or ""
+        if not password.strip():
+            return Response({"error": "Password is required."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(password, user=user)
+        except DjangoValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        reset_all_failures(user.username)
+        create_activity_log(
+            request.user,
+            request,
+            f"Changed password for user {user.username} (staff {staff.full_name})",
+        )
+        return Response({"message": "Password updated."}, status=status.HTTP_200_OK)
+
     @action(detail=True, methods=["get"], url_path="login-preview")
     def login_preview(self, request, pk=None):
         from users.staff_login import staff_login_preview

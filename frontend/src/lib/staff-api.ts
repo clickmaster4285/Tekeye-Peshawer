@@ -701,6 +701,16 @@ export async function createStaffUser(
   return { login_id: data.login_id || "", message: data.message || "User created" };
 }
 
+/** Set a new password on the employee's existing login account. */
+export async function setStaffPassword(staffId: number, password: string): Promise<void> {
+  const res = await fetch(`${STAFF_ENDPOINT}${staffId}/set-password/`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+}
+
 /** URL for downloading a staff document (requires auth when used via fetch). */
 export function getStaffDocumentDownloadUrl(staffId: number, field: string): string {
   return `${STAFF_ENDPOINT}${staffId}/document/${field}/`;

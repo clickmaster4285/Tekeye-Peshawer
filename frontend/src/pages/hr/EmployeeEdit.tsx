@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   createStaffUser,
+  setStaffPassword,
   fetchStaffById,
   resolveStaffMediaUrl,
   resolveStaffPhotoGallery,
@@ -288,9 +289,14 @@ export default function EmployeeEditPage() {
         cnic_back: cnicBack.file ?? undefined,
         appointment_letter: appointmentLetter.file ?? undefined,
         additional_document: additionalDocument.file ?? undefined,
+        // The staff endpoint does not store passwords; a new one goes to the login account below.
+        password: undefined,
       }
 
       await updateStaff(staffId, payload)
+      if (hasExistingLogin && form.password?.trim()) {
+        await setStaffPassword(staffId, form.password)
+      }
       if (form.has_login && !hasExistingLogin && form.password) {
         await createStaffUser(staffId, {
           password: form.password,
