@@ -726,14 +726,15 @@ export function AddStaffStep1PersonalInfo({
         <Label className="text-[22px] font-bold text-foreground">Personal Details</Label>
 
         {/* Photograph Upload */}
-        <div className="space-y-2">
+        {/* Sized by the space this section really has (sidebar open or not), not the screen. */}
+        <div className="@container space-y-2">
           <Label className="text-base font-medium text-foreground">Photograph Upload</Label>
-          <div className="flex flex-col sm:flex-row gap-4 sm:items-stretch">
+          <div className="flex flex-col @3xl:flex-row gap-4 @3xl:items-stretch">
             {/* Capture/Upload Box */}
             <div
               className={cn(
                 "flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed bg-muted/20 py-6 px-3 transition-colors min-w-0 shrink-0",
-                "border-muted-foreground/30 hover:border-primary/40 hover:bg-muted/30 w-[280px]"
+                "border-muted-foreground/30 hover:border-primary/40 hover:bg-muted/30 w-full @3xl:w-[280px]"
               )}
             >
               {cameraOpen && onCaptureFromCamera ? (
@@ -783,9 +784,9 @@ export function AddStaffStep1PersonalInfo({
             </div>
 
             {/* Captured Images Grid */}
-            <div className="flex flex-col gap-2 min-w-0 flex-1">
+            <div className="@container/photos flex flex-col gap-2 min-w-0 flex-1">
               <div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full">
+                <div className="grid grid-cols-2 @lg/photos:grid-cols-4 gap-3 w-full">
                   {filled.map((img, idx) => {
                     const isProfile = idx === activeProfileIndex
                     const notAccepted = img.checkError || img.rejectedReason
@@ -886,13 +887,15 @@ export function AddStaffStep1PersonalInfo({
                         )}
                         <span
                           className={cn(
-                            "flex flex-col items-center gap-0.5 text-center text-sm",
+                            "flex max-w-full items-center gap-1 px-2 pt-3 text-center text-xs font-medium leading-tight",
                             isActive ? "text-[#3366FF]" : "text-muted-foreground"
                           )}
                         >
-                          {isActive && <Camera className="mb-1 h-5 w-5" aria-hidden />}
-                          <span>{slotNumber}</span>
-                          {pose && <span className="text-xs font-medium">{pose.label}</span>}
+                          {isActive && <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+                          <span className="truncate">
+                            {slotNumber}
+                            {pose ? ` · ${pose.label}` : ""}
+                          </span>
                         </span>
                       </button>
                     )
