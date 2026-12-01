@@ -167,7 +167,7 @@ class UserViewSet(viewsets.ModelViewSet):
     filterset_fields = ["role", "is_active", "location"]
 
     def get_queryset(self):
-        qs = User.objects.filter(is_deleted=False)
+        qs = User.objects.filter(is_deleted=False).select_related("staff_profile")
         return apply_location_filter(qs, self.request.user, field="location")
 
     def perform_create(self, serializer):
@@ -182,6 +182,12 @@ class UserViewSet(viewsets.ModelViewSet):
         if not may_manage_account(self.request.user, serializer.instance):
             raise PermissionDenied("Only the Super Admin can change administrator accounts.")
         user = serializer.save()
+        try:
+            from .profile_sync import sync_staff_from_user
+
+            sync_staff_from_user(user)
+        except Exception:
+            logger.exception("Could not copy login details to employee for user %s", user.pk)
         create_activity_log(
             self.request.user,
             self.request,
@@ -348,11 +354,32 @@ class StaffViewSet(viewsets.ModelViewSet):
         with background_face_sync():
             staff = serializer.save()
             apply_staff_photo_uploads(staff, self.request)
+        self._sync_linked_login(staff)
         create_activity_log(
             self.request.user,
             self.request,
             f"Updated staff: {staff.full_name}"
         )
+
+    def _sync_linked_login(self, staff):
+        """Employee Edit also updates the linked login: same CNIC/name/phone, and the
+        Location picked on the Login step (it was shown there but never saved)."""
+        from .profile_sync import sync_user_from_staff
+
+        user = staff.user
+        if user is None or not may_manage_account(self.request.user, user):
+            return
+        location = str(self.request.data.get("location") or "").strip().upper()
+        valid_locations = {code for code, _label in User.LOCATION_CHOICES}
+        if location and user.role != GLOBAL_ADMIN_ROLE:
+            location = resolve_location_for_write(self.request.user, location)
+            if location in valid_locations and location != (user.location or ""):
+                user.location = location
+                user.save(update_fields=["location"])
+        try:
+            sync_user_from_staff(staff, overwrite=True)
+        except Exception:
+            logger.exception("Could not copy employee details to login %s", user.pk)
 
     def perform_destroy(self, instance):
         """Delete the staff row and deactivate its login (only if the caller may manage that login)."""
@@ -386,6 +413,12 @@ class StaffViewSet(viewsets.ModelViewSet):
             user = User.objects.get(id=serializer.validated_data["user_id"])
             staff.user = user
             staff.save()
+            try:
+                from .profile_sync import sync_user_from_staff
+
+                sync_user_from_staff(staff, overwrite=False)
+            except Exception:
+                logger.exception("Could not copy employee details to linked login")
 
             try:
                 from ml.face_sync import sync_staff_identity_after_user_link

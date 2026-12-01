@@ -98,9 +98,9 @@ function displayPhone(phone: string | undefined): string {
 
 function resolveLocation(code: string | undefined, role: string): string {
   if (role === "ADMIN") return ""
-  if (!code) return "PESHAWAR"
-  if (LOCATION_OPTIONS.some((o) => o.value === code)) return code
-  return "PESHAWAR"
+  // Never invent a location: an empty select prompts for it instead of silently saving Peshawar.
+  if (code && LOCATION_OPTIONS.some((o) => o.value === code)) return code
+  return ""
 }
 
 function resolveRole(role: string | undefined): string {
@@ -167,7 +167,7 @@ export default function UserFormPage() {
       office_phone_1: user.office_phone_1 ?? "",
       office_phone_2: user.office_phone_2 ?? "",
       fax_no: user.fax_no ?? "",
-      cell_no: user.cell_no ?? displayPhone(user.phone),
+      cell_no: user.cell_no || displayPhone(user.phone),
       email: user.email,
       address: user.address ?? "",
       designation: user.designation ?? "",
@@ -219,7 +219,7 @@ export default function UserFormPage() {
       toast({ title: "Name required", variant: "destructive" })
       return
     }
-    if (!form.email.trim()) {
+    if (!isEditing && !form.email.trim()) {
       toast({ title: "Email required", variant: "destructive" })
       return
     }

@@ -15,6 +15,8 @@ export type UploadValue = {
   pose?: string
   /** Why the face check rejected this photo. Rejected photos are shown but never uploaded. */
   checkError?: string
+  /** A saved non-image document (PDF, …) on the server, shown as a link on the edit form. */
+  existingUrl?: string
 }
 
 export interface UploadedFileItem {
@@ -61,7 +63,29 @@ function DocumentUploadPreview({
   label: string
   onRemove: () => void
 }) {
-  if (!value.previewUrl && !value.file) return null
+  if (!value.previewUrl && !value.file && !value.existingUrl) return null
+
+  if (!value.file && !value.previewUrl && value.existingUrl) {
+    const fileName = decodeURIComponent(value.existingUrl.split("?")[0].split("/").pop() || "Document")
+    return (
+      <div className="flex items-center gap-4 rounded-lg border border-[#93c5fd] bg-white px-4 py-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dbeafe]">
+          <FileText className="h-5 w-5 text-[#2563eb]" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <a
+            href={value.existingUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="block truncate text-base font-medium text-[#2563eb] hover:underline"
+          >
+            {fileName}
+          </a>
+          <p className="text-sm text-muted-foreground">Current file on server — upload to replace</p>
+        </div>
+      </div>
+    )
+  }
 
   if (value.previewUrl && isImagePreviewUrl(value.previewUrl)) {
     return (

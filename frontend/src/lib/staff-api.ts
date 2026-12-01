@@ -139,6 +139,8 @@ export type StaffRecord = {
     email: string;
     role: string;
     phone: string;
+    /** The login's office location code (e.g. PESHAWAR). */
+    location?: string;
     is_active: boolean;
   } | null;
   mobile_app_installed?: boolean;
@@ -270,7 +272,8 @@ export function normalizeApiStaff(row: Record<string, unknown>): StaffRecord {
     phone: base.phone ?? base.phone_primary ?? null,
     user: base.user ?? userDetails?.username ?? null,
     user_details: userDetails ?? null,
-    current_posting: base.current_posting ?? base.branch_location ?? null,
+    // No branch_location fallback: the edit form would save it back as the posting.
+    current_posting: base.current_posting ?? null,
     father_name: (row.father_name as string) ?? base.father_name ?? null,
     personal_number: (row.personal_number as string) ?? base.personal_number ?? null,
     mobile_app_installed: Boolean(row.mobile_app_installed),
@@ -852,6 +855,29 @@ const STAFF_FILE_FIELD_MAP: Record<string, string> = {
   additional_document: "contract_file",
 };
 
+/** Text fields an edit may blank out (dates, unique IDs and codes are never sent empty). */
+const STAFF_CLEARABLE_TEXT_FIELDS = new Set([
+  "email",
+  "gender",
+  "department",
+  "designation",
+  "employment_type",
+  "bps",
+  "qualification",
+  "address",
+  "current_posting",
+  "transferred_from",
+  "transferred_to",
+  "collector_name",
+  "job_status",
+  "notes",
+  "emergency_contact",
+  "emergency_contact_name",
+  "emergency_contact_relationship",
+  "emergency_contact_phone",
+  "emergency_contact_address",
+]);
+
 function buildStaffMultipartFormData(
   payload: CreateStaffPayload,
   options?: { omitReadonly?: boolean },
@@ -876,7 +902,7 @@ function buildStaffMultipartFormData(
     "profile_image",
   ]);
   if (options?.omitReadonly) {
-    skip.add("cnic");
+    // Edit: CNIC goes as `cnic` (below); national_id is a read-only alias on update.
     skip.add("national_id");
   }
 
@@ -896,7 +922,10 @@ function buildStaffMultipartFormData(
   if (phonePrimary) fd.append("phone_primary", phonePrimary);
 
   const national = String(r.national_id ?? r.cnic ?? "").trim();
-  if (national && !options?.omitReadonly) {
+  if (options?.omitReadonly) {
+    // Edit: always send CNIC so it can be added, corrected or cleared.
+    fd.append("cnic", String(r.cnic ?? r.national_id ?? "").trim());
+  } else if (national) {
     fd.append("national_id", national);
     if (r.cnic) fd.append("cnic", String(r.cnic).trim());
   }
@@ -913,7 +942,10 @@ function buildStaffMultipartFormData(
     if (typeof v === "object") continue;
     if (key === "phone_primary" || key === "phone" || key === "cnic" || key === "national_id" || key === "full_name" || key === "personal_number" || key === "father_name" || key === "role_access_level") continue;
     const s = String(v).trim();
-    if (s === "") continue;
+    if (s === "") {
+      if (options?.omitReadonly && STAFF_CLEARABLE_TEXT_FIELDS.has(key)) fd.append(key, "");
+      continue;
+    }
     fd.append(key, s);
   }
 
@@ -1018,10 +1050,14 @@ export async function updateStaff(
     }
 
     const body: Record<string, unknown> = {};
+    const nullWhenBlank = new Set(["date_of_birth", "joining_date", "employee_id", "personal_number", "cnic"]);
     for (const [k, v] of Object.entries(payload)) {
       if (v === undefined) continue;
       if (v instanceof File) continue;
-      body[k] = v;
+      body[k] = nullWhenBlank.has(k) && typeof v === "string" && v.trim() === "" ? null : v;
+    }
+    if (body.role !== undefined && body.role_access_level === undefined) {
+      body.role_access_level = body.role;
     }
     if (payload.phone && !payload.phone_primary) {
       body.phone_primary = payload.phone;

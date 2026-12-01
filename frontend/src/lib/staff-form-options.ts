@@ -40,6 +40,7 @@ export const STAFF_DEPARTMENT_OPTIONS = [
 ]
 
 export const STAFF_EMPLOYMENT_TYPE_OPTIONS = [
+  { value: "permanent", label: "Permanent" },
   { value: "full-time", label: "Full Time" },
   { value: "part-time", label: "Part Time" },
   { value: "contract", label: "Contract" },

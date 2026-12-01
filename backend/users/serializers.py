@@ -166,6 +166,13 @@ class UserCreateSerializer(serializers.ModelSerializer):
             data["allowed_modules"] = []
         else:
             data["allowed_modules"] = list(instance.allowed_modules or [])
+        # A blank login field shows the linked employee's value, so the edit form is
+        # pre-filled and the next save stores it on the login too.
+        from .profile_sync import staff_fallbacks_for_user
+
+        for field, value in staff_fallbacks_for_user(instance).items():
+            if field in data and not (data.get(field) or "").strip():
+                data[field] = value
         return data
 
     def validate_allowed_modules(self, value):
@@ -445,6 +452,7 @@ class StaffSerializer(serializers.ModelSerializer):
                 "email": obj.user.email,
                 "role": obj.user.role,
                 "phone": obj.user.phone,
+                "location": obj.user.location or "",
                 "is_active": obj.user.is_active,
             }
         return None
@@ -547,7 +555,7 @@ class StaffCreateSerializer(AssignedLocationMixin, serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["national_id"] = getattr(instance, "national_id", None) or instance.cnic
         _apply_staff_photo_urls(data, instance)
-        for key in ("first_name", "last_name", "street_address", "emergency_contact_phone", "emergency_contact_name", "date_of_joining"):
+        for key in ("first_name", "last_name", "street_address", "date_of_joining"):
             data.pop(key, None)
         for key in _STAFF_FACE_PRIVATE_FIELDS:
             data.pop(key, None)
@@ -577,13 +585,16 @@ class StaffCreateSerializer(AssignedLocationMixin, serializers.ModelSerializer):
             address = ", ".join(str(p).strip() for p in parts if p)
         data["address"] = (str(address).strip()[:5000] if address else None) or None
 
-        ec = (
-            data.get("emergency_contact")
-            or initial.get("emergency_contact_phone") or data.get("emergency_contact_phone")
-            or initial.get("emergency_contact_name") or data.get("emergency_contact_name")
-            or initial.get("emergency_contact")
-        )
-        data["emergency_contact"] = str(ec).strip()[:100] if ec else None
+        # Emergency contact: keep name and phone in their own columns. The legacy
+        # emergency_contact column holds the phone (never the name).
+        ec_name = str(initial.get("emergency_contact_name") or data.get("emergency_contact_name") or "").strip()
+        ec_phone = str(
+            initial.get("emergency_contact_phone") or data.get("emergency_contact_phone")
+            or data.get("emergency_contact") or initial.get("emergency_contact") or ""
+        ).strip()
+        data["emergency_contact_name"] = ec_name[:100] or None
+        data["emergency_contact_phone"] = ec_phone[:20] or None
+        data["emergency_contact"] = ec_phone[:100] or None
 
         national_id_val = initial.get("national_id") or data.get("national_id") or data.get("cnic")
         if national_id_val and str(national_id_val).strip():
@@ -617,7 +628,7 @@ class StaffCreateSerializer(AssignedLocationMixin, serializers.ModelSerializer):
         father_name = str(initial.get("father_name") or data.get("father_name") or "").strip()
         data["father_name"] = father_name[:150] or None
 
-        for key in ("street_address", "emergency_contact_phone", "emergency_contact_name", "date_of_joining"):
+        for key in ("street_address", "date_of_joining"):
             data.pop(key, None)
 
         return data
@@ -634,7 +645,20 @@ class StaffUpdateSerializer(AssignedLocationMixin, serializers.ModelSerializer):
         fields = "__all__"
         # The login link changes only through link_user / unlink_user / create_user,
         # which check scope and account rank; a plain PATCH must not re-point it.
-        read_only_fields = ["created_at", "cnic", "user", "staff_photos", *_STAFF_FACE_PRIVATE_FIELDS]
+        read_only_fields = ["created_at", "user", "staff_photos", *_STAFF_FACE_PRIVATE_FIELDS]
+
+    def validate_cnic(self, value):
+        """Same rule as create: digits only (max 15), unique among employees; blank clears it."""
+        raw = str(value or "").strip()
+        if not raw:
+            return None
+        cnic = "".join(c for c in raw if c.isdigit())[:15] or raw[:15]
+        qs = Staff.objects.filter(cnic=cnic)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Another employee already has this CNIC.")
+        return cnic
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

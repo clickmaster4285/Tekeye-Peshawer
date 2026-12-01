@@ -179,6 +179,31 @@ const qualificationOptions = [
   }
 ]
 
+type PlainOption = { value: string; label: string }
+
+/**
+ * Match a stored value to a select option (case-insensitive, by value or label), so records
+ * saved as "Male" / "Permanent" / free text still show in the edit form instead of a blank
+ * select. A value with no matching option is kept as an extra option.
+ */
+function resolveStoredOption(
+  options: PlainOption[],
+  stored: string | null | undefined,
+): { value: string | undefined; options: PlainOption[] } {
+  const raw = (stored ?? "").trim()
+  if (!raw) return { value: undefined, options }
+  const key = raw.toLowerCase()
+  const hit = options.find((o) => o.value.toLowerCase() === key || o.label.toLowerCase() === key)
+  if (hit) return { value: hit.value, options }
+  return { value: raw, options: [...options, { value: raw, label: raw }] }
+}
+
+const GENDER_OPTIONS: PlainOption[] = [
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "other", label: "Other" },
+]
+
 // Designation options (single select)
 const designationOptions = [
   { value: "Collector", label: "Collector" },
@@ -476,9 +501,17 @@ export function AddStaffStep1PersonalInfo({
       })
     }
     // Handle string case (for backward compatibility)
+    // Saved as "BA, MA": split it back into one tag per qualification.
     if (typeof form.qualification === 'string' && form.qualification) {
-      const found = qualificationOptionsList.find(opt => opt.value === form.qualification)
-      return found ? [found] : [{ value: form.qualification, label: form.qualification }]
+      return form.qualification
+        .split(/\s*,\s*/)
+        .filter(Boolean)
+        .map((q) => {
+          const found = qualificationOptionsList.find(
+            (opt) => opt.value.toLowerCase() === q.toLowerCase() || opt.label.toLowerCase() === q.toLowerCase()
+          )
+          return found || { value: q, label: q }
+        })
     }
     return []
   }
@@ -968,7 +1001,7 @@ export function AddStaffStep1PersonalInfo({
           <div className="space-y-2">
             <RequiredLabel required={false}>Gender</RequiredLabel>
             <Select
-              value={formik.values.gender || undefined}
+              value={resolveStoredOption(GENDER_OPTIONS, formik.values.gender).value}
               onValueChange={(value) => {
                 formik.setFieldValue("gender", value, true)
                 updateForm({ gender: value })
@@ -986,9 +1019,11 @@ export function AddStaffStep1PersonalInfo({
                 <SelectValue placeholder="Male/Female/Other" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
+                {resolveStoredOption(GENDER_OPTIONS, formik.values.gender).options.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {formik.touched.gender && formik.errors.gender ? (
@@ -1150,7 +1185,7 @@ export function AddStaffStep1PersonalInfo({
           <div className="space-y-2">
             <RequiredLabel required={false}>Department</RequiredLabel>
             <Select
-              value={formik.values.department || undefined}
+              value={resolveStoredOption(departmentOptions, formik.values.department).value}
               onValueChange={(value) => {
                 formik.setFieldValue("department", value, true)
                 updateForm({ department: value })
@@ -1168,7 +1203,7 @@ export function AddStaffStep1PersonalInfo({
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
-                {departmentOptions.map((opt) => (
+                {resolveStoredOption(departmentOptions, formik.values.department).options.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
                   </SelectItem>
@@ -1185,10 +1220,11 @@ export function AddStaffStep1PersonalInfo({
             <ReactSelect
               name="designation"
               isMulti={false}
-              options={designationOptions}
-              value={
-                designationOptions.find((opt) => opt.value === formik.values.designation) ?? null
-              }
+              options={resolveStoredOption(designationOptions, formik.values.designation).options}
+              value={(() => {
+                const r = resolveStoredOption(designationOptions, formik.values.designation)
+                return r.options.find((opt) => opt.value === r.value) ?? null
+              })()}
               onChange={(opt) => {
                 const value = (opt as { value: string } | null)?.value ?? ""
                 formik.setFieldValue("designation", value, true)
@@ -1248,14 +1284,14 @@ export function AddStaffStep1PersonalInfo({
           <div className="space-y-2">
             <Label className="text-base text-foreground">Employment Type</Label>
             <Select
-              value={form.employment_type || undefined}
+              value={resolveStoredOption(employmentTypeOptions, form.employment_type).value}
               onValueChange={(value) => updateForm({ employment_type: value })}
             >
               <SelectTrigger className="w-full h-10 bg-background border-border">
                 <SelectValue placeholder="Select type" />
               </SelectTrigger>
               <SelectContent>
-                {employmentTypeOptions.map((opt) => (
+                {resolveStoredOption(employmentTypeOptions, form.employment_type).options.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
                   </SelectItem>
@@ -1372,14 +1408,14 @@ export function AddStaffStep1PersonalInfo({
           <div className="space-y-2">
             <Label className="text-base text-foreground">Name of Collectorate</Label>
             <Select
-              value={form.collector_name || undefined}
+              value={resolveStoredOption(collectorateOptions, form.collector_name).value}
               onValueChange={(value) => updateForm({ collector_name: value })}
             >
               <SelectTrigger className="w-full h-10 bg-background border-border">
                 <SelectValue placeholder="Select collectorate" />
               </SelectTrigger>
               <SelectContent>
-                {collectorateOptions.map((opt) => (
+                {resolveStoredOption(collectorateOptions, form.collector_name).options.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
                   </SelectItem>

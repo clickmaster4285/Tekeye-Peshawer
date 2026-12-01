@@ -44,7 +44,7 @@ function uploadValueFromPath(path: string | null | undefined): UploadValue {
   const url = resolveStaffMediaUrl(path)
   if (!url) return { file: null, previewUrl: null }
   const isImage = /\.(jpe?g|png|gif|webp|bmp)$/i.test(url)
-  return { file: null, previewUrl: isImage ? url : null }
+  return { file: null, previewUrl: isImage ? url : null, existingUrl: isImage ? undefined : url }
 }
 
 function staffToForm(staff: StaffRecord): CreateStaffPayload {
@@ -54,8 +54,13 @@ function staffToForm(staff: StaffRecord): CreateStaffPayload {
     login_username: staff.user_details?.username ?? "",
     password: "",
     email: staff.email ?? "",
-    role: staff.role ?? staff.user_details?.role ?? staff.role_access_level ?? "RECEPTIONIST",
-    location: inferLocationCode(staff.branch_location, staff.current_posting, staff.city),
+    // The employee's own role first; never invent one (it used to default to RECEPTIONIST and save it).
+    role: staff.role_access_level || staff.user_details?.role || staff.role || "",
+    // The login's real location first; the posting text only guesses it.
+    location:
+      staff.user_details?.location ||
+      inferLocationCode(staff.branch_location, staff.current_posting, staff.city),
+    city: staff.city ?? "",
     location_code: staff.location_code ?? "",
     phone: staff.phone_primary ?? staff.phone ?? "",
     full_name: staff.full_name ?? "",
@@ -75,7 +80,7 @@ function staffToForm(staff: StaffRecord): CreateStaffPayload {
     emergency_contact_address: staff.emergency_contact_address ?? "",
     bps: staff.bps ?? "",
     qualification: staff.qualification ?? "",
-    current_posting: staff.current_posting ?? staff.branch_location ?? "",
+    current_posting: staff.current_posting ?? "",
     collector_name: staff.collector_name ?? "",
     transferred_from: staff.transferred_from ?? "",
     transferred_to: staff.transferred_to ?? "",

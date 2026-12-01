@@ -578,9 +578,9 @@ export default function EmployeeDetailPage() {
         <DetailSection title="Emergency contact" icon={AlertCircle}>
           <DetailGrid
             items={[
-              ["Name", val(s.emergency_contact_name ?? s.emergency_contact)],
+              ["Name", val(s.emergency_contact_name)],
               ["Relationship", val(s.emergency_contact_relationship)],
-              ["Phone", val(s.emergency_contact_phone)],
+              ["Phone", val(s.emergency_contact_phone || s.emergency_contact)],
               ["Address", val(s.emergency_contact_address)],
             ]}
           />
