@@ -247,6 +247,13 @@ export function staffInitials(fullName: string | null | undefined): string {
 }
 
 /** Map Django staff JSON to `StaffRecord` (list or detail). */
+/** CNIC is stored as digits only; show a 13-digit one as 12345-1234567-1, anything else unchanged. */
+export function formatCnic(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  const digits = raw.replace(/\D/g, "");
+  return digits.length === 13 ? `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}` : raw;
+}
+
 export function normalizeApiStaff(row: Record<string, unknown>): StaffRecord {
   const userDetails = row.user_details as StaffRecord["user_details"] | undefined;
   const rawProfile = row.profile_image;

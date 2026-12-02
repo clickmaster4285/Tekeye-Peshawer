@@ -54,6 +54,37 @@ class ProfileRoundTripTests(TestCase):
         self.assertEqual(staff.cnic, "1730112345671")
         self.assertEqual(user.cnic, "1730112345671")  # login follows the employee
 
+    def test_changed_cnic_shows_everywhere_not_the_old_one(self):
+        # Created through Add Staff, so national_id holds the CNIC as first typed.
+        staff, _ = self._employee_with_login(cnic="1111111111111", national_id="11111-1111111-1")
+        r = self.client.patch(f"/api/staff/{staff.pk}/", {"cnic": "17301-1234567-1"}, format="multipart")
+        self.assertEqual(r.status_code, 200, r.content)
+        staff.refresh_from_db()
+        self.assertEqual(staff.cnic, "1730112345671")
+        self.assertEqual(staff.national_id, "17301-1234567-1")
+        detail = self.client.get(f"/api/staff/{staff.pk}/").json()
+        self.assertEqual(detail["cnic"], "1730112345671")
+        self.assertEqual(detail["national_id"], "17301-1234567-1")
+        rows = self.client.get("/api/staff/", {"search": "1730112345671"}).json()
+        rows = rows.get("results", rows) if isinstance(rows, dict) else rows
+        self.assertEqual([(x["cnic"], x["national_id"]) for x in rows], [("1730112345671", "17301-1234567-1")])
+
+    def test_cleared_cnic_clears_national_id(self):
+        staff, _ = self._employee_with_login(cnic="1111111111111", national_id="11111-1111111-1")
+        r = self.client.patch(f"/api/staff/{staff.pk}/", {"cnic": ""}, format="multipart")
+        self.assertEqual(r.status_code, 200, r.content)
+        staff.refresh_from_db()
+        self.assertIsNone(staff.cnic)
+        self.assertIsNone(staff.national_id)
+
+    def test_user_edit_cnic_updates_employee_national_id(self):
+        staff, user = self._employee_with_login(cnic="1111111111111", national_id="11111-1111111-1")
+        r = self.client.patch(f"/api/users/{user.pk}/", {"cnic": "17301-7654321-9"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        staff.refresh_from_db()
+        self.assertEqual(staff.cnic, "1730176543219")
+        self.assertEqual(staff.national_id, "17301-7654321-9")
+
     def test_duplicate_cnic_rejected_on_edit(self):
         Staff.objects.create(full_name="Other", cnic="1730112345671")
         staff, _ = self._employee_with_login()

@@ -10,6 +10,7 @@ import {
   resolveStaffPhotoGallery,
   resolveStaffProfileImageUrl,
   normalizePhotoChecks,
+  formatCnic,
   type StaffRecord,
 } from "@/lib/staff-api"
 import { ROUTES } from "@/routes/config"
@@ -492,8 +493,8 @@ export default function EmployeeDetailPage() {
               ["Father's name", val(s.father_name)],
               ["Date of birth", s.date_of_birth ? new Date(s.date_of_birth).toLocaleDateString() : "—"],
               ["Gender", val(s.gender)],
-              ["CNIC", val(s.cnic)],
-              ["National ID / Passport", val(s.national_id)],
+              // `cnic` is the saved value; national_id only mirrors it and used to go stale after an edit.
+              ["CNIC", val(formatCnic(s.cnic))],
               ["Marital status", val(s.marital_status)],
               ["Blood group", val(s.blood_group)],
               ["Qualification", val(s.qualification)],

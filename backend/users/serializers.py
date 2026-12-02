@@ -639,6 +639,10 @@ class StaffCreateSerializer(AssignedLocationMixin, serializers.ModelSerializer):
 # -----------------------------
 class StaffUpdateSerializer(AssignedLocationMixin, serializers.ModelSerializer):
     national_id = serializers.CharField(source="cnic", read_only=True)
+    # Accept the CNIC as typed ("17301-1234567-1", spaces, ...): validate_cnic reduces it to
+    # digits. The model's max_length=15 would otherwise reject it before that runs, and its
+    # uniqueness check is done in validate_cnic on the cleaned value.
+    cnic = serializers.CharField(required=False, allow_null=True, allow_blank=True, max_length=40)
 
     class Meta:
         model = Staff
@@ -652,13 +656,23 @@ class StaffUpdateSerializer(AssignedLocationMixin, serializers.ModelSerializer):
         raw = str(value or "").strip()
         if not raw:
             return None
-        cnic = "".join(c for c in raw if c.isdigit())[:15] or raw[:15]
+        cnic = "".join(c for c in raw if c.isdigit()) or raw
+        if len(cnic) > 15:
+            raise serializers.ValidationError("CNIC is too long.")
         qs = Staff.objects.filter(cnic=cnic)
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
             raise serializers.ValidationError("Another employee already has this CNIC.")
         return cnic
+
+    def update(self, instance, validated_data):
+        # national_id holds the CNIC as typed on Add Staff and every read API returns it
+        # ahead of `cnic`; keep it in step or the old CNIC keeps showing after an edit.
+        if "cnic" in validated_data:
+            typed = str(self.initial_data.get("cnic") or "").strip()
+            validated_data["national_id"] = (typed[:30] or validated_data["cnic"]) if validated_data["cnic"] else None
+        return super().update(instance, validated_data)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

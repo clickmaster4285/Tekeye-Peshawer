@@ -11,6 +11,7 @@ import {
   normalizePhotoChecks,
   updateStaff,
   usernameFromFullName,
+  formatCnic,
   type CreateStaffPayload,
   type StaffRecord,
 } from "@/lib/staff-api"
@@ -66,7 +67,8 @@ function staffToForm(staff: StaffRecord): CreateStaffPayload {
     full_name: staff.full_name ?? "",
     father_name: staff.father_name ?? "",
     gender: staff.gender ?? "",
-    cnic: staff.cnic ?? staff.national_id ?? "",
+    // `cnic` is the saved value; national_id is only a mirror (it used to keep the old CNIC).
+    cnic: formatCnic(staff.cnic || staff.national_id),
     address: staff.address ?? staff.street_address ?? "",
     date_of_birth: staff.date_of_birth ? String(staff.date_of_birth).slice(0, 10) : "",
     joining_date: staff.joining_date ?? "",

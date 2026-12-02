@@ -18,6 +18,7 @@ import {
   fetchEmployeesDirectory,
   refetchWhileFaceTraining,
   deleteStaff,
+  formatCnic,
   type StaffRecord,
 } from "@/lib/staff-api"
 import { StaffAvatar } from "@/components/hr/staff-avatar"
@@ -99,6 +100,8 @@ export default function EmployeesPage() {
           s.department?.toLowerCase().includes(search.toLowerCase()) ||
           s.designation?.toLowerCase().includes(search.toLowerCase()) ||
           s.cnic?.includes(search) ||
+          // CNIC is saved as digits; let "17301-1234567-1" find it too.
+          (/^[\d\s-]*\d[\d\s-]*$/.test(search.trim()) && (s.cnic || "").includes(search.replace(/\D/g, ""))) ||
           s.phone?.includes(search) ||
           s.transferred_from?.toLowerCase().includes(search.toLowerCase()) ||
           s.transferred_to?.toLowerCase().includes(search.toLowerCase()))
@@ -279,7 +282,7 @@ export default function EmployeesPage() {
                         <TableCell className="max-w-[140px] truncate">{row.father_name || "—"}</TableCell>
                         <TableCell className="max-w-[150px] truncate">{row.designation || "—"}</TableCell>
                         <TableCell className="text-center">{row.bps || "—"}</TableCell>
-                        <TableCell className="whitespace-nowrap">{row.cnic || "—"}</TableCell>
+                        <TableCell className="whitespace-nowrap">{formatCnic(row.cnic) || "—"}</TableCell>
                         <TableCell className="whitespace-nowrap">{row.phone || row.phone_primary || "—"}</TableCell>
                         <TableCell className="max-w-[200px] truncate">{row.current_posting || row.branch_location || "—"}</TableCell>
                         <TableCell className="text-center">

@@ -90,7 +90,9 @@ def sync_staff_from_user(user) -> list:
             logger.warning("CNIC of user %s already belongs to another employee; not copied", user.pk)
         else:
             staff.cnic = cnic
-            changed.append("cnic")
+            # national_id mirrors the CNIC and is shown ahead of it; keep them the same.
+            staff.national_id = (user.cnic or "").strip()[:30] or cnic
+            changed += ["cnic", "national_id"]
     if changed:
         staff.save(update_fields=changed)
     return changed
